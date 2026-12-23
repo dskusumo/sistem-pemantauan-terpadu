@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sistem Pemantauan Terpadu (MVP)</title>
+<meta name="claude:search" content="Prototipe Sistem Pemantauan Terpadu etika kecerdasan artifisial dengan data dummy. Pengguna memilih peran (publik, K/L, operator, admin, pimpinan) untuk mengisi penilaian mandiri, melaporkan insiden, memverifikasi, melihat dasbor, dan mengekspor laporan.">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#172033;--mut:#5b6478;--line:#dfe4ee;--pri:#123b78;--pri-ink:#fff;--link:#1a55a8;--ok:#16794c;--warn:#9a5b00;--bad:#b42318;--soft:#eaf0fa}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#19202f;--ink:#e8ecf5;--mut:#a3adc2;--line:#2d3649;--pri:#2b5ca8;--link:#8db6f5;--ok:#5fcf98;--warn:#e9b25c;--bad:#ff8a7e;--soft:#222c40}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+.banner{background:#fff3cd;color:#5c4400;text-align:center;font-weight:600;font-size:12px;padding:4px 12px}
+header{background:var(--pri);color:var(--pri-ink);padding:10px 16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+header b{font-size:16px}header small{display:block;opacity:.8}
+header select{max-width:100%;padding:6px 8px;border-radius:6px;border:0}
+nav{display:flex;gap:4px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);padding:6px 12px}
+nav button{border:0;background:none;color:var(--mut);white-space:nowrap;padding:8px 12px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
+nav button.on{background:var(--soft);color:var(--link)}
+main{max-width:1160px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}h2{font-size:15px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;min-width:0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.grid3{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.kpi{font-size:28px;font-weight:700}.mut{color:var(--mut);font-size:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600;white-space:nowrap}.kl th:nth-child(2),.kl td:nth-child(2){background:#fff4cc;color:#172033}table.pub th{white-space:normal}table.pub select{width:100%;min-width:92px;max-width:190px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}
+.btn.p{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}.btn.bad{color:var(--bad)}.btn.s{padding:2px 8px;font-size:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut)}label input,label select,label textarea{display:block;width:100%;margin-top:3px;font-weight:400}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.full{grid-column:1/-1}
+.checks{display:flex;flex-wrap:wrap;gap:4px 14px}.checks label{display:flex;gap:5px;font-weight:400;color:var(--ink)}.checks input{width:auto;display:inline;margin:0}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:1px 8px;border:1px solid currentColor;white-space:nowrap}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.info{color:var(--link)}
+.hbar{display:grid;grid-template-columns:minmax(90px,38%) 1fr 30px;gap:8px;align-items:center;margin:4px 0;font-size:12px}
+.hbar i{display:block;height:10px;border-radius:3px;background:var(--pri)}.hbar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(780px,94vw);max-height:90vh;padding:18px}
+dialog::backdrop{background:rgba(5,10,20,.55)}
+dl{display:grid;grid-template-columns:minmax(120px,30%) 1fr;gap:4px 12px}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+#toast{position:fixed;right:12px;bottom:12px;max-width:90vw;background:var(--pri);color:#fff;padding:10px 14px;border-radius:8px;display:none;z-index:9}
+.inc{cursor:pointer}.inc h2{color:var(--link)}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+<div class="banner">DATA DUMMY · prototipe untuk simulasi, bukan laporan, temuan, atau layanan resmi</div>
+<header><div><b>Sistem Pemantauan Terpadu</b><small>Etika Kecerdasan Artifisial · MVP</small></div>
+<div><label style="color:inherit">Masuk sebagai (simulasi)<select id="who"></select></label></div></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script>
+const SEED=/*SEED*/null;
+const EKRAF='Kementerian Ekonomi Kreatif', SEKTOR_EKR='Seni, Budaya dan Ekonomi Kreatif';
+const RISK=['Tinggi','Rendah'], ATYPE=['Penilaian Awal','Penilaian Ulang'], HANDLING=['Pengaduan Tercatat','Proses Mediasi','Pengaduan Tertangani'], UPD=['Baru','Update'], SRC=['Pengguna','Pelaku Sektor'];
+const DONE=HANDLING[2], fixH=h=>{const v=String(h??'').trim();return /^(selesai|pengaduan tertangani)$/i.test(v)?DONE:/^(baru|pengaduan tercatat)$/i.test(v)?HANDLING[0]:/^proses mediasi$/i.test(v)?HANDLING[1]:v};
+const fixInc=x=>{x.handling=fixH(x.handling);x.progress=(x.progress||[]).map(p=>({...p,handling:fixH(p.handling)}));return x};
+const canPublic=(c,x)=>x.status==='Terverifikasi'&&(c!=='inc'||x.handling===DONE);
+const TW=['TW I 2026','TW II 2026','TW III 2026','TW IV 2026'];
+const PERIODS={'Tahunan 2026':TW,'Semester I 2026':TW.slice(0,2),'Semester II 2026':TW.slice(2)};
+const SEM=['Semester I 2026','Semester II 2026'];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const split=s=>String(s||'').split(';').map(x=>x.trim()).filter(Boolean);
+const uniq=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'id'));
+const now=()=>new Date().toISOString().slice(0,16).replace('T',' ');
+const newId=p=>{let id;do{id=p+'-'+Date.now().toString(36).toUpperCase()+Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>(b%36).toString(36)).join('').toUpperCase()}while(Object.values(S).some(c=>c[id]));return id};
+const by=(a,f)=>a.reduce((m,x)=>{for(const k of [].concat(f(x)))m[k]=(m[k]||0)+1;return m},{});
+const num=i=>String(i+1).padStart(2,'0');
+
+/* ---------- data awal ---------- */
+function seed(){
+  const sa={},inc={},usr={},rep={};
+  SEED.P.forEach((r,i)=>{const id='PM-'+num(i);sa[id]={id,org:r[0],system:r[1],risk:r[2],tech:r[3],ministry:EKRAF,sector:SEKTOR_EKR,domicile:r[4],pic:r[5],scores:r.slice(6,11).map(Number),period:'Semester I 2026',atype:ATYPE[0],recorded:'2026-06-'+num(i),evidence:'',status:i<17?'Terverifikasi':'Diajukan',public:i<17,note:''}});
+  SEED.I.forEach((r,i)=>{const id='IN-'+num(i);inc[id]={id,title:r[0],period:r[1],system:r[2],org:r[3],domicile:r[4],ethics:split(r[5]),regs:split(r[6]),risk:r[7],handling:fixH(r[8]),action:r[9],ministry:r[10],update:r[11],evidence:r[12],source:r[13],sector:SEKTOR_EKR,severity:'',harm:'',relation:'',progress:[{date:'',handling:fixH(r[8]),action:r[9],by:'Data dummy'}],status:i<17?'Terverifikasi':'Diajukan',public:i<17&&fixH(r[8])===DONE,note:''}});
+  inc['IN-18'].files=[{id:'contoh',name:'contoh-bukti-dummy.svg',type:'image/svg+xml'}];
+  rep['LP-01']={id:'LP-01',ministry:EKRAF,period:'Tahunan 2026',sector:SEKTOR_EKR,official:'(Nama dan jabatan pejabat - dummy)',position:'-',recap:{pelaku:15,sistem:20,tinggi:8,rendah:12,insiden:20,sistemInsiden:20,mediasi:7,selesai:13,pengguna:16,pelakuSektor:4},status:'Diajukan',date:'',note:''};
+  [['U1','Rina Herawati (dummy)','K/L',EKRAF],['U2','Dimas Pratama (dummy)','Operator','Kementerian Komdigi'],['U3','Ayu Lestari (dummy)','Admin','Kementerian Komdigi'],['U4','Budi Santoso (dummy)','Pimpinan','Kementerian Komdigi']].forEach(([id,name,role,ministry])=>usr[id]={id,name,role,ministry,email:id.toLowerCase()+'@contoh.test',active:true});
+  const cfg={master:{id:'master',
+    sectors:['Ketahanan Pangan','Kesehatan','Pendidikan','Ekonomi Keuangan','Reformasi Birokrasi','Politik, Hukum, dan Keamanan','Energi, Sumber Daya dan Lingkungan','Perumahan','Transportasi Logistik dan Infrastruktur',SEKTOR_EKR,'Lainnya'],
+    ministries:[EKRAF,'Kementerian Komdigi','Kementerian Kesehatan'],
+    tech:uniq(SEED.P.map(r=>r[3])),
+    ethics:uniq(['Inklusivitas','Kemanusiaan','Keamanan','Aksesibilitas','Transparansi','Kredibilitas dan Akuntabilitas','Pelindungan Data Pribadi','Kekayaan Intelektual',...SEED.I.flatMap(r=>split(r[5]))]),
+    regs:uniq(SEED.I.flatMap(r=>split(r[6]))),
+    questions:SEED.Q.slice(),closed:[]}};
+  return {sa,inc,rep,usr,cfg,log:{}};
+}
+
+/* ---------- penyimpanan: db artifact, cadangan localStorage ---------- */
+const S=seed(); let db=null, storeMode='peramban';
+const COLS=['sa','inc','rep','usr','cfg','log'];
+const LS='sipt-v1';
+const local=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch{return {}}};
+for(const [c,docs] of Object.entries(local()))Object.assign(S[c]||{},docs);
+Object.values(S.inc).forEach(fixInc);
+async function put(col,obj){
+  S[col][obj.id]=obj;
+  if(db){try{await db.doc(col+'/'+obj.id).set(JSON.parse(JSON.stringify(obj)))}catch(e){toast('Gagal menyimpan ke database: '+(e.code||e.message)+'. Perubahan hanya ada di sesi ini.')}}
+  else{try{const l=local();(l[col]=l[col]||{})[obj.id]=obj;localStorage.setItem(LS,JSON.stringify(l))}catch{}}
+}
+async function connect(){
+  if(!window.claude?.use)return;
+  const d=await window.claude.use('db'); if(!d)return;
+  db=d; storeMode='database bersama';
+  for(const c of COLS)db.collection(c).onSnapshot(s=>{for(const x of s.docs)S[c][x.id]={...JSON.parse(JSON.stringify(x.data())),id:x.id};if(c==='inc')Object.values(S.inc).forEach(fixInc);if(!$('#dlg').open)render()},()=>{});
+}
+const log=(what)=>put('log',{id:newId('LOG'),at:now(),who:me().name,role:me().role,what});
+
+/* ---------- sesi ---------- */
+const $=s=>document.querySelector(s);
+const PUBLIC={id:'public',name:'Pengunjung',role:'Publik'};
+let uid='public', view='', F={period:'Tahunan 2026',ministry:'',q:'',fp:'',fs:'',fe:'',fr:'',fh:'',fd:'',hq:'',hr:'',ht:'',hk:'',tab:'lap',vs:''};
+try{const u=JSON.parse(localStorage.getItem(LS+'-ui'));if(u){uid=u.uid;view=u.view}}catch{}
+const me=()=>{const u=S.usr[uid];return u&&u.active?u:PUBLIC};
+const M=()=>S.cfg.master;
+const MENU={Publik:[['monitor','Monitor Insiden KA'],['hasil','Hasil Penilaian Mandiri']],
+ 'K/L':[['home','Beranda'],['sa','Penilaian Mandiri'],['inc','Pelaporan Insiden'],['rep','Laporan 6 Bulanan'],['imp','Impor Excel'],['hist','Riwayat']],
+ Operator:[['queue','Verifikasi'],['pub','Publikasi'],['hist','Riwayat']],
+ Admin:[['users','Pengguna'],['master','Data Master'],['audit','Log Audit']],
+ Pimpinan:[['summary','Executive Summary'],['dash','Dasbor Sektor'],['exp','Ekspor']]};
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',4000)}
+
+/* ---------- hitungan ---------- */
+const all=c=>Object.values(S[c]).sort((a,b)=>a.id.localeCompare(b.id));
+const counted=x=>x.status==='Diajukan'||x.status==='Terverifikasi';
+const sah=x=>x.status==='Terverifikasi';
+function scope(ministry,period){
+  const tws=PERIODS[period]||TW;
+  const sa=all('sa').filter(x=>(!ministry||x.ministry===ministry)&&(period==='Tahunan 2026'||x.period===period));
+  const inc=all('inc').filter(x=>(!ministry||x.ministry===ministry)&&tws.includes(x.period));
+  return {sa,inc};
+}
+function recap(ministry,period,verifiedOnly){
+  let {sa,inc}=scope(ministry,period);
+  const f=verifiedOnly?x=>x.status==='Terverifikasi':counted; sa=sa.filter(f); inc=inc.filter(f);
+  const n=(a,k,v)=>a.filter(x=>x[k]===v).length;
+  return {pelaku:new Set(sa.map(x=>x.org)).size,sistem:new Set(sa.map(x=>x.org+'|'+x.system)).size,tinggi:n(sa,'risk','Tinggi'),rendah:n(sa,'risk','Rendah'),
+    insiden:inc.length,sistemInsiden:new Set(inc.map(x=>x.org+'|'+x.system)).size,tercatat:n(inc,'handling',HANDLING[0]),mediasi:n(inc,'handling',HANDLING[1]),selesai:n(inc,'handling',DONE),pengguna:n(inc,'source','Pengguna'),pelakuSektor:n(inc,'source','Pelaku Sektor')};
+}
+const RECAP=[['pelaku','Jumlah Pelaku Sektor yang telah melaporkan'],['sistem','Jumlah Sistem yang telah melaporkan'],['tinggi','Sistem KA Kategori Risiko Tinggi'],['rendah','Sistem KA Kategori Risiko Rendah'],['insiden','Jumlah keluhan dan/atau Insiden'],['sistemInsiden','Jumlah sistem KA yang menimbulkan keluhan/Insiden'],['tercatat','Status: Pengaduan Tercatat'],['mediasi','Status: Proses Mediasi'],['selesai','Status: Pengaduan Tertangani'],['pengguna','Laporan yang diterima dari Pengguna'],['pelakuSektor','Laporan yang disampaikan oleh Pelaku Sektor']];
+const avg=x=>(x.scores.reduce((a,b)=>a+b,0)/x.scores.length).toFixed(1);
+
+/* ---------- berkas bukti (gambar/video) ---------- */
+const MEM={contoh:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#e8eefb"/><text x="320" y="165" font-family="sans-serif" font-size="30" text-anchor="middle" fill="#123b78">CONTOH BUKTI (DUMMY)</text><text x="320" y="210" font-family="sans-serif" font-size="18" text-anchor="middle" fill="#123b78">Gambar rekaan untuk simulasi verifikasi</text></svg>')};
+const fileSrc=f=>MEM[f.id]||(!f.id.startsWith('tmp-')&&f.id!=='contoh'&&/^[\w-]+$/.test(f.id)?'/_blob/'+f.id:'');
+const evidence=x=>`<h2>Berkas bukti</h2>${(x.files||[]).map(f=>{const u=fileSrc(f);return `<figure style="margin:0 0 12px">${!u?'<p class="bad">Berkas tidak tersimpan (hanya ada di sesi saat diunggah).</p>':f.type.startsWith('video/')?`<video controls preload="metadata" src="${esc(u)}" style="max-width:100%;max-height:360px"></video>`:`<img src="${esc(u)}" alt="${esc(f.name)}" style="max-width:100%;max-height:360px">`}<figcaption class="mut">${esc(f.name)}</figcaption></figure>`}).join('')||'<p class="mut">Tidak ada berkas gambar atau video yang dilampirkan.</p>'}`;
+let busy=false;
+async function addFiles(x,d){
+  const list=d.getAll('files').filter(f=>f.size>0);if(!list.length)return true;
+  if(list.some(f=>!/^(image|video)\//.test(f.type))){toast('Bukti harus berupa gambar atau video.');return false}
+  if(list.some(f=>f.size>32*1048576)){toast('Ukuran berkas maksimal 32 MB.');return false}
+  const published=!!window.claude?.use, assets=published?await window.claude.use('assets'):null;
+  if(published&&!assets){toast('Akun Anda tidak bisa mengunggah berkas di halaman ini.');return false}
+  const out=[...(x.files||[])];
+  try{for(const f of list){toast('Mengunggah '+f.name+'…');
+    if(assets){const a=await assets.upload(f);out.push({id:a.id,name:f.name,type:f.type})}
+    else{const id='tmp-'+newId('F');MEM[id]=URL.createObjectURL(f);out.push({id,name:f.name,type:f.type})}}}
+  catch(e){toast('Gagal mengunggah: '+(e.message||e.code));return false}
+  x.files=out;return true;
+}
+
+/* ---------- ekspor ---------- */
+async function save(filename,data){
+  if(window.claude?.use){const d=await window.claude.use('downloads');if(!d){toast('Unduhan tidak tersedia di tampilan ini.');return}
+    try{await d.save({filename,data});toast('Berkas '+filename+' disimpan.')}catch(e){toast(e.code==='declined'?'Unduhan dibatalkan.':'Unduhan gagal: '+e.code)}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click();toast('Berkas '+filename+' diunduh.');
+}
+function repInfo(ministry,period,verifiedOnly){
+  const r=all('rep').filter(x=>x.ministry===ministry&&x.period===period&&(!verifiedOnly||sah(x))).pop();
+  return r||{sector:ministry===EKRAF?SEKTOR_EKR:'',official:'',position:''};
+}
+function exportRows(ministry,period){
+  const {sa,inc}=scope(ministry,period),R=recap(ministry,period,true),info=repInfo(ministry,period,true);
+  const top=[['DATA DUMMY - hanya untuk simulasi format, bukan laporan atau temuan resmi'],['FORMAT LAPORAN PENGAWASAN ETIKA KECERDASAN ARTIFISIAL'],['TAHUN 2026'],[],['INFORMASI UMUM'],['Kementerian / Lembaga',ministry||'Semua K/L'],['Sektor',ministry?info.sector||'-':'Semua sektor'],['Periode Pelaksanaan',period],['Pejabat',[info.official,info.position].filter(Boolean).join(', ')||'-'],[],['REKAPITULASI PENGAWASAN SEKTOR'],...RECAP.map(([k,l])=>[l,R[k]])];
+  const q=M().questions;
+  const pm=[['No','Nama Penyelenggara Sistem KA','Nama Sistem KA','Kategori Risiko','Jenis Teknologi KA','Kementerian / sektor pengampu','Domisili Penyelenggara Sistem KA','Penanggung Jawab',...q,'Status Penilaian','Status Verifikasi'],
+    ...sa.filter(sah).map((x,i)=>[i+1,x.org,x.system,x.risk,x.tech,x.ministry+' / '+x.sector,x.domicile,x.pic,...x.scores,x.atype||ATYPE[0],x.status])];
+  const pi=[['No','Judul Insiden','Periode','Nama Sistem KA','Penyelenggara Sistem KA','Domisili penyelenggara sistem KA','Nilai Etika Terlanggar','Peraturan terkait','Kategori Risiko','Status Penanganan','Tindak penanganan','K/L Pengampu','Keterangan Insiden (baru / update)','Bukti Dukung','Sumber Laporan','Status Verifikasi'],
+    ...inc.filter(sah).map((x,i)=>[i+1,x.title,x.period,x.system,x.org,x.domicile,x.ethics.join('; '),x.regs.join('; '),x.risk,x.handling,x.action,x.ministry,x.update,x.evidence,x.source,x.status])];
+  const note=[['Hal','Keterangan'],['Cakupan','Hanya data berstatus Terverifikasi.'],['Status data','DATA DUMMY. Penyelenggara berawalan "PT Contoh" dan judul [Simulasi] adalah rekaan.'],['Insiden nyata','Baris bernomor AIAAIC merujuk kejadian nyata; kategori risiko, status, dan tindak penanganannya rekaan.'],['Nilai etika dan peraturan','Pemetaan ilustratif; perlu diverifikasi.'],['Dibuat',now()+' UTC']];
+  return {Laporan:top,'Penilaian Mandiri':pm,'Pelaporan Insiden':pi,Catatan:note};
+}
+function workbook(ministry,period){
+  const wb=XLSX.utils.book_new();
+  for(const [n,rows] of Object.entries(exportRows(ministry,period))){
+    const ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=n==='Laporan'?[{wch:52},{wch:48}]:n==='Catatan'?[{wch:26},{wch:100}]:[{wch:5},...Array(15).fill({wch:24})];
+    XLSX.utils.book_append_sheet(wb,ws,n);
+  }
+  return XLSX.write(wb,{type:'array',bookType:'xlsx'});
+}
+function pdf(ministry,period,summary){
+  const doc=new jspdf.jsPDF({orientation:'landscape'}),rows=exportRows(ministry,period);
+  const table=(head,body,y)=>doc.autoTable({head:head&&[head],body,startY:y,styles:{fontSize:head&&head.length>6?7:9},headStyles:{fillColor:[18,59,120]}});
+  doc.setFontSize(9);doc.text('DATA DUMMY - simulasi, bukan laporan resmi',14,10);
+  doc.setFontSize(14);doc.text(summary?'Executive Summary Pengawasan Etika KA 2026':'Laporan Pengawasan Etika Kecerdasan Artifisial 2026',14,18);
+  table(null,rows.Laporan.slice(5,9),22);
+  table(['Rekapitulasi','Jumlah'],rows.Laporan.slice(11),doc.lastAutoTable.finalY+5);
+  if(summary){table(['Sorotan'],narrative(ministry,period).map(t=>[t]),doc.lastAutoTable.finalY+5)}
+  else for(const n of ['Penilaian Mandiri','Pelaporan Insiden']){doc.addPage();doc.setFontSize(12);doc.text(n,14,14);table(rows[n][0].map((h,i)=>n==='Penilaian Mandiri'&&i>=8&&i<13?'P'+(i-7):h),rows[n].slice(1),18)}
+  return doc.output('arraybuffer');
+}
+function narrative(ministry,period){
+  const R=recap(ministry,period,true),{inc}=scope(ministry,period),c=inc.filter(sah);
+  if(!R.sistem&&!R.insiden)return ['Belum ada data terverifikasi pada periode dan K/L ini.'];
+  const top=Object.entries(by(c,x=>x.ethics)).sort((a,b)=>b[1]-a[1])[0];
+  const open=c.filter(x=>x.risk==='Tinggi'&&x.handling!==DONE).length;
+  const wait=scope(ministry,period).sa.concat(inc).filter(x=>x.status==='Diajukan').length;
+  return [`${R.pelaku} pelaku sektor melaporkan ${R.sistem} sistem KA; ${R.tinggi} berisiko tinggi.`,
+    `${R.insiden} keluhan/insiden tercatat, ${R.selesai} selesai (${R.insiden?Math.round(R.selesai/R.insiden*100):0}%) dan ${R.mediasi} dalam mediasi.`,
+    top?`Nilai etika paling sering terlanggar: ${top[0]} (${top[1]} insiden).`:'Belum ada insiden.',
+    `${open} insiden berisiko tinggi belum selesai.`,`${wait} data masih menunggu verifikasi operator dan belum dihitung.`];
+}
+
+/* ---------- komponen ---------- */
+const tag=s=>`<span class="tag ${s==='Terverifikasi'||s==='Pengaduan Tertangani'||s==='Rendah'?'ok':s==='Dikembalikan'||s==='Tinggi'?'bad':s==='Draf'||s==='Penilaian Awal'?'info':'warn'}">${esc(s)}</span>`;
+const table=(h,rows,empty)=>rows.length?`<div class="scroll"><table><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<p class="mut">${esc(empty||'Belum ada data.')}</p>`;
+const bars=(title,obj,keys)=>{keys=keys||Object.keys(obj).sort((a,b)=>obj[b]-obj[a]);const max=Math.max(1,...keys.map(k=>obj[k]||0));return `<div class="card"><h2>${esc(title)}</h2>${keys.length?keys.map(k=>`<div class="hbar"><span>${esc(k)}</span><span><i style="width:${(obj[k]||0)/max*100}%"></i></span><span>${obj[k]||0}</span></div>`).join(''):'<p class="mut">Belum ada data.</p>'}</div>`};
+const kpis=a=>`<div class="grid">${a.map(([l,v])=>`<div class="card" style="margin:0"><div class="mut">${esc(l)}</div><div class="kpi">${esc(v)}</div></div>`).join('')}</div><br>`;
+const opts=(list,sel,all)=>(all!=null?`<option value="">${esc(all)}</option>`:'')+list.map(o=>`<option ${o===sel?'selected':''}>${esc(o)}</option>`).join('');
+const filt=(key,list,all)=>`<select data-f="${key}" aria-label="${esc(all||key)}">${opts(list,F[key],all)}</select>`;
+const btn=(act,label,cls='',arg='')=>`<button type="button" class="btn ${cls}" data-act="${act}" data-arg="${esc(arg)}">${esc(label)}</button>`;
+const act2=x=>x.status==='Draf'||x.status==='Dikembalikan';
+
+/* ---------- halaman ---------- */
+const V={};
+V.monitor=()=>{
+  const base=all('inc').filter(x=>x.public&&canPublic('inc',x));
+  const q=F.q.toLowerCase();
+  const list=base.filter(x=>(!q||[x.title,x.system,x.org,x.action,...x.ethics].join(' ').toLowerCase().includes(q))&&(!F.fp||x.period===F.fp)&&(!F.fs||x.sector===F.fs)&&(!F.fe||x.ethics.includes(F.fe))&&(!F.fr||x.risk===F.fr)&&(!F.fh||x.handling===F.fh)&&(!F.fd||x.domicile===F.fd));
+  return `<h1>Monitor Insiden Kecerdasan Artifisial</h1><p class="mut">Hanya insiden berstatus Pengaduan Tertangani yang sudah diverifikasi dan diizinkan tampil oleh operator.</p>
+  <div class="card"><div class="bar"><input id="q" data-f="q" type="search" placeholder="Cari judul, sistem, penyelenggara…" value="${esc(F.q)}" style="flex:1;min-width:200px">${btn('reset-f','Reset')}</div>
+  <div class="bar" style="margin:0">${filt('fp',TW,'Semua periode')}${filt('fs',uniq(base.map(x=>x.sector)),'Semua sektor')}${filt('fe',uniq(base.flatMap(x=>x.ethics)),'Semua nilai etika')}${filt('fr',RISK,'Semua risiko')}${filt('fd',uniq(base.map(x=>x.domicile)),'Semua domisili')}</div></div>
+  <div class="grid3">${bars('Tren per triwulan',by(list,x=>x.period),TW)}${bars('Per nilai etika',by(list,x=>x.ethics))}${bars('Per sektor',by(list,x=>x.sector))}</div>
+  <h2 id="count">${list.length} insiden</h2><div class="grid3">${list.map(x=>`<article class="card inc" tabindex="0" data-act="see-inc" data-arg="${x.id}"><h2>${esc(x.title)}</h2><div class="mut">${esc(x.period)} · ${esc(x.system)} · ${esc(x.org)}</div><p>${tag(x.risk)} ${tag(x.handling)}</p><div class="mut">${esc(x.ethics.join(' · '))}</div></article>`).join('')}</div>`;
+};
+const tgl=d=>d?new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}):'-';
+V.hasil=()=>{const base=all('sa').filter(x=>x.status==='Terverifikasi'&&x.public);
+  const q=F.hq.trim().toLowerCase();
+  const l=base.filter(x=>(!q||x.system.toLowerCase().includes(q)||x.org.toLowerCase().includes(q))&&(!F.hr||x.risk===F.hr)&&(!F.ht||x.tech===F.ht)&&(!F.hk||x.ministry===F.hk));
+  const head=['No','Nama Penyelenggara Sistem KA','Nama Sistem KA','Kategori Risiko','Jenis Teknologi KA','Kementerian/Lembaga Pengampu','Tanggal Tercatat','Status'];
+  const dd={3:filt('hr',RISK,'Semua'),4:filt('ht',uniq(base.map(x=>x.tech)),'Semua'),5:filt('hk',uniq(base.map(x=>x.ministry)),'Semua')};
+  return `<h1>Hasil Penilaian Mandiri</h1><p class="mut">Hanya penilaian yang sudah diverifikasi dan diizinkan tampil oleh operator.</p>
+  <div class="card"><div class="bar"><input id="q" data-f="hq" type="search" aria-label="Cari nama sistem KA atau penyelenggara" placeholder="Cari nama sistem KA atau penyelenggara…" value="${esc(F.hq)}" style="flex:1;min-width:200px">${btn('reset-f','Reset')}</div>
+  <p class="mut">${l.length} dari ${base.length} sistem KA</p>
+  <div class="scroll"><table class="pub"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr><tr>${head.map((h,i)=>`<td>${dd[i]||''}</td>`).join('')}</tr></thead><tbody>${l.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.org)}</td><td>${esc(x.system)}</td><td>${tag(x.risk)}</td><td>${esc(x.tech)}</td><td>${esc(x.ministry)}</td><td style="white-space:nowrap">${tgl(x.recorded)}</td><td style="white-space:nowrap">${tag(x.atype||ATYPE[0])}</td></tr>`).join('')||`<tr><td colspan="${head.length}" class="mut">Tidak ada data yang cocok.</td></tr>`}</tbody></table></div></div>`};
+const mine=c=>all(c).filter(x=>x.ministry===me().ministry);
+V.home=()=>{const sa=mine('sa'),inc=mine('inc'),rep=mine('rep'),a=[...sa,...inc,...rep];const ret=a.filter(x=>x.status==='Dikembalikan');
+  return `<h1>Beranda ${esc(me().ministry)}</h1>${(n=>n?`<div class="bar">${btn('submitAll',`Ajukan semua draf (${n})`,'p')}</div>`:'')(['sa','inc','rep'].flatMap(mine).filter(x=>x.status==='Draf').length)}<div class="grid">${['Draf','Diajukan','Dikembalikan','Terverifikasi'].map(st=>`<div class="card" style="margin:0"><div class="mut">${st}</div><div class="kpi">${a.filter(x=>x.status===st).length}</div><dl style="grid-template-columns:1fr auto;margin:8px 0 0;font-size:13px">${[['Penilaian Mandiri',sa],['Pelaporan Insiden',inc],['Laporan sektor',rep]].map(([l,d])=>`<dt>${l}</dt><dd style="text-align:right;font-weight:700">${d.filter(x=>x.status===st).length}</dd>`).join('')}</dl></div>`).join('')}</div><br><div class="card"><h2>Perlu diperbaiki</h2><p class="mut">Penilaian dan insiden diperbaiki di berkas Excel lalu diimpor ulang.</p>${table(['ID','Nama','Catatan operator',''],ret.map(x=>[x.id,esc(x.title||x.system||x.period),esc(x.note),S.rep[x.id]?btn('edit-LP','Perbaiki','s',x.id):btn('review','Lihat','s',(S.sa[x.id]?'sa/':'inc/')+x.id)]),'Tidak ada data yang dikembalikan.')}</div>`};
+V.sa=()=>klView('Penilaian Mandiri','sa',tblPM);
+V.inc=()=>klView('Pelaporan Insiden KA','inc',tblInc);
+V.rep=()=>{const p=F.period,R=recap(me().ministry,p),info=repInfo(me().ministry,p),closed=M().closed.includes(p);
+  return `<h1>Laporan Sektor 6 Bulanan</h1><div class="bar">${filt('period',Object.keys(PERIODS))}${closed?tag('Periode ditutup admin'):''}</div>
+  <form class="card" data-form="rep"><h2>1. Informasi umum</h2><div class="form"><label>Kementerian / Lembaga<input value="${esc(me().ministry)}" disabled></label><label>Sektor<select name="sector" required>${opts(M().sectors,info.sector,'Pilih sektor')}</select></label><label>Nama pejabat<input name="official" required value="${esc(info.official)}"></label><label>Jabatan<input name="position" required value="${esc(info.position)}"></label></div>
+  <h2 style="margin-top:14px">2. Rekapitulasi (dihitung otomatis dari data diajukan dan terverifikasi)</h2>${table(['Indikator','Jumlah'],RECAP.map(([k,l])=>[esc(l),R[k]]))}<br><button class="btn p" ${closed?'disabled':''}>Ajukan laporan</button> ${info.status?tag(info.status):''} ${info.note&&info.status==='Dikembalikan'?`<span class="bad">${esc(info.note)}</span>`:''}</form>`};
+const attachForm=()=>{const l=['inc','sa'].flatMap(c=>mine(c).filter(x=>x.status!=='Terverifikasi').map(x=>[c+'/'+x.id,(c==='inc'?'Insiden: ':'Penilaian: ')+(x.title||x.system)+' ('+x.status+')']));
+  return `<form class="card" data-form="attach"><h2>Lampirkan berkas bukti</h2>${l.length?`<div class="form"><label>Data<select name="target" required>${l.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('')}</select></label><label>Gambar atau video (maks. 32 MB)<input type="file" name="files" accept="image/*,video/*" multiple required></label></div><br><button class="btn p">Lampirkan</button>`:'<p class="mut">Tidak ada data yang belum terverifikasi. Impor data lebih dulu.</p>'}</form>`};
+V.imp=()=>`<h1>Impor Excel</h1><div class="card"><p>Unggah berkas berformat sama dengan contoh: sheet <b>Laporan</b>, <b>Penilaian Mandiri</b>, dan <b>Pelaporan Insiden</b>. Baris baru dan baris yang berubah masuk sebagai <b>Draf</b> untuk diajukan; baris yang sama dilewati.</p><input type="file" id="file" accept=".xlsx"><p id="impres" role="status"></p>${(n=>n?`<div class="bar">${btn('submitAll',`Ajukan semua draf (${n})`,'p')}</div>`:'')(['sa','inc','rep'].flatMap(mine).filter(x=>x.status==='Draf').length)}</div>${attachForm()}`;
+V.hist=()=>{const l=all('log').filter(x=>me().role==='Operator'||x.who===me().name).reverse();return `<h1>Riwayat</h1><div class="card">${table(['Waktu (UTC)','Pengguna','Aktivitas'],l.map(x=>[esc(x.at),esc(x.who),esc(x.what)]),'Belum ada aktivitas.')}</div>`};
+V.exp=()=>{const kl=me().role==='K/L',m=kl?me().ministry:F.ministry,R=recap(m,F.period,true);
+  return `<h1>Ekspor Laporan</h1><p class="mut">Hanya data berstatus Terverifikasi.</p><div class="card"><div class="bar">${filt('period',Object.keys(PERIODS))}${kl?tag(me().ministry):filt('ministry',M().ministries,'Semua K/L')}</div><p>Isi: ${R.sistem} sistem (penilaian mandiri) dan ${R.insiden} insiden.</p><div class="bar">${btn('xlsx','Unduh Excel (4 sheet)','p')}${btn('pdf','Unduh PDF laporan')}${kl?'':btn('pdfs','Unduh PDF executive summary')}</div></div>`};
+const queue=()=>['sa','inc','rep'].flatMap(c=>all(c).filter(x=>x.status==='Diajukan').map(x=>[c,x]));
+const KIND={sa:'Penilaian mandiri',inc:'Insiden',rep:'Laporan sektor'};
+const TABS={lap:['Laporan','rep'],pm:['Penilaian Mandiri','sa'],inc:['Pelaporan Insiden','inc']};
+const forOp=c=>all(c).filter(x=>x.status!=='Draf'&&(!F.vs||x.status===F.vs));
+const act=(c,x,kl)=>{const p=!kl&&x.status==='Diajukan';return btn('review',p?'Periksa':'Lihat','s'+(p?' p':''),c+'/'+x.id)};
+const bukti=x=>esc(x.evidence||'-')+((x.files||[]).length?` <b>(${x.files.length} berkas)</b>`:'');
+function opLap(){return forOp('rep').map(r=>{const R=recap(r.ministry,r.period);
+  return `<div class="card"><h2>${esc(r.ministry)} · ${esc(r.period)} ${tag(r.status)}</h2><div class="bar">${act('rep',r)}</div>
+  <h2>1. Informasi umum</h2>${dl([['Kementerian / Lembaga',r.ministry],['Periode pelaksanaan',r.period],['Pejabat',r.official],['Jabatan',r.position]])}
+  <p class="mut">Sektor</p><div class="checks">${M().sectors.map(n=>`<span>${n===r.sector?'<b>[ √ ] '+esc(n)+'</b>':'[&nbsp;&nbsp;&nbsp;] '+esc(n)}</span>`).join('')}</div>
+  <h2 style="margin-top:14px">2. Rekapitulasi pengawasan sektor</h2>${table(['Indikator','Di laporan K/L','Hitungan data saat ini','Cocok?'],RECAP.map(([k,l])=>[esc(l),esc(r.recap?.[k]??(k==='tercatat'?0:'-')),R[k],(r.recap?.[k]??(k==='tercatat'?0:null))===R[k]?'<span class="tag ok">Ya</span>':'<span class="tag bad">Beda</span>']))}</div>`}).join('')||'<div class="card"><p class="mut">Belum ada laporan sektor.</p></div>'}
+const VS={Terverifikasi:['✓','#146c43'],Diajukan:['⏳','#8a5300'],Dikembalikan:['↩','#a61b14'],Draf:['✎','#3d4f70']};
+const vbadge=st=>`<span style="display:inline-block;white-space:nowrap;font-weight:700;font-size:12px;color:#fff;background:${VS[st]?.[1]||'#3d4f70'};border-radius:6px;padding:3px 9px">${VS[st]?.[0]||''} ${esc(st)}</span>`;
+const lead=(c,x,i,kl)=>[i+1,vbadge(x.status),act(c,x,kl)];
+const headLead=['No','Verifikasi','Aksi'];
+const URUT=['Diajukan','Terverifikasi','Dikembalikan','Draf'];
+const urut=l=>[...l].sort((a,b)=>URUT.indexOf(a.status)-URUT.indexOf(b.status));
+function tblPM(list,kl){const q=M().questions;
+  return `<div class="card kl"><p class="mut">${q.map((t,i)=>`P${i+1}: ${esc(t)}`).join('<br>')}</p>${table([...headLead,'Nama Penyelenggara Sistem KA','Nama Sistem KA','Kategori Risiko','Jenis Teknologi KA','Kementerian / sektor pengampu','Domisili','Penanggung Jawab',...q.map((_,i)=>'P'+(i+1)),'Status Penilaian','Periode','Bukti Dukung'],
+  urut(list).map((x,i)=>[...lead('sa',x,i,kl),esc(x.org),esc(x.system),tag(x.risk),esc(x.tech),esc(x.ministry+' / '+x.sector),esc(x.domicile),esc(x.pic),...x.scores.map(esc),esc(x.atype||ATYPE[0]),esc(x.period),bukti(x)]),'Belum ada data.')}</div>`}
+function tblInc(list,kl){return `<div class="card kl">${table([...headLead,'Judul Insiden','Periode','Nama Sistem KA','Penyelenggara','Domisili','Nilai Etika Terlanggar','Peraturan terkait','Kategori Risiko','Status Penanganan','Tindak penanganan','K/L Pengampu','Keterangan Insiden','Bukti Dukung','Sumber Laporan'],
+  urut(list).map((x,i)=>[...lead('inc',x,i,kl),`<div style="min-width:220px">${esc(x.title)}</div>`,esc(x.period),esc(x.system),esc(x.org),esc(x.domicile),esc(x.ethics.join('; ')),esc(x.regs.join('; ')),tag(x.risk),tag(x.handling),esc(x.action),esc(x.ministry),esc(x.update),bukti(x),esc(x.source)]),'Belum ada data.')}</div>`}
+const opPM=()=>tblPM(forOp('sa')), opInc=()=>tblInc(forOp('inc'));
+const klView=(title,c,tbl)=>{const l=mine(c);return `<h1>${title}</h1><p class="mut">Hanya untuk dilihat. Data ditambah atau diperbarui lewat menu Impor Excel.</p><div class="bar">${Object.keys(VS).map(st=>`${vbadge(st)} <b style="margin-right:10px">${l.filter(x=>x.status===st).length}</b>`).join('')}</div>${tbl(l,true)}`};
+V.queue=()=>`<h1>Verifikasi Laporan K/L</h1><div class="bar">${Object.entries(TABS).map(([k,[l,c]])=>btn('tab',`${l} (${all(c).filter(x=>x.status==='Diajukan').length} menunggu)`,F.tab===k?'p':'',k)).join('')}</div>
+  <div class="bar">${filt('vs',['Diajukan','Terverifikasi','Dikembalikan'],'Semua status verifikasi')}</div>${{lap:opLap,pm:opPM,inc:opInc}[F.tab]()}`;
+V.pub=()=>`<h1>Publikasi</h1><p class="mut">Hanya data terverifikasi yang bisa ditampilkan. Insiden juga harus berstatus <b>Pengaduan Tertangani</b>.</p>${['inc','sa'].map(c=>`<div class="card"><h2>${KIND[c]}</h2>${table(['ID','Nama',...(c==='inc'?['Status penanganan']:[]),'Tampil di publik',''],all(c).filter(x=>x.status==='Terverifikasi').map(x=>{const ok=canPublic(c,x);return [x.id,esc(x.title||x.system),...(c==='inc'?[tag(x.handling)]:[]),x.public&&ok?'<span class="tag ok">Ya</span>':'Tidak',ok?btn('toggle',x.public?'Sembunyikan':'Tampilkan','s',c+'/'+x.id):'<span class="mut">Belum boleh</span>']}))}</div>`).join('')}`;
+V.users=()=>`<h1>Pengguna</h1><div class="bar">${btn('edit-user','+ Pengguna baru','p')}</div><div class="card">${table(['Nama','Email','Peran','Instansi','Status',''],all('usr').map(u=>[esc(u.name),esc(u.email),u.role,esc(u.ministry),u.active?'Aktif':'Nonaktif',btn('edit-user','Ubah','s',u.id)+' '+btn('tog-user',u.active?'Nonaktifkan':'Aktifkan','s',u.id)]))}</div>`;
+const MK={sectors:'Sektor',ministries:'Kementerian / Lembaga',tech:'Jenis teknologi KA',ethics:'Nilai etika',regs:'Peraturan'};
+V.master=()=>`<h1>Data Master</h1><div class="grid3">${Object.entries(MK).map(([k,l])=>`<form class="card" data-form="master" data-key="${k}"><h2>${l}</h2><div class="bar"><input name="v" required placeholder="Tambah…" aria-label="Tambah ${l}" style="flex:1"><button class="btn">Tambah</button></div>${table(['Nama',''],M()[k].map(v=>[esc(v),btn('del-master','Hapus','s bad',k+'|'+v)]))}</form>`).join('')}</div>
+<form class="card" data-form="questions"><h2>Pertanyaan penilaian mandiri</h2><div class="form">${M().questions.map((q,i)=>`<label class="full">Pertanyaan ${i+1}<input name="q${i}" required value="${esc(q)}"></label>`).join('')}</div><br><button class="btn p">Simpan pertanyaan</button></form>
+<div class="card"><h2>Periode pelaporan</h2>${table(['Periode','Status',''],SEM.concat('Tahunan 2026').map(p=>[p,M().closed.includes(p)?'Ditutup':'Dibuka',btn('tog-period',M().closed.includes(p)?'Buka':'Tutup','s',p)]))}</div>`;
+V.audit=()=>`<h1>Log Audit</h1><div class="card">${table(['Waktu (UTC)','Pengguna','Peran','Aktivitas'],all('log').reverse().map(x=>[esc(x.at),esc(x.who),x.role,esc(x.what)]),'Belum ada aktivitas.')}<p class="mut">Penyimpanan: ${storeMode}.</p></div>`;
+const pimBar=()=>`<div class="bar">${filt('period',Object.keys(PERIODS))}${filt('ministry',M().ministries,'Semua K/L')}</div>`;
+const rerata=l=>l.length?(l.reduce((a,x)=>a+Number(avg(x)),0)/l.length).toFixed(1):'-';
+const kunci=x=>(x.org+'|'+x.system).toLowerCase();
+function watchlist(){const {sa,inc}=scope(F.ministry,F.period),open=inc.filter(x=>sah(x)&&x.handling!==DONE),m=new Map();
+  for(const x of sa.filter(x=>sah(x)&&x.risk==='Tinggi'))m.set(kunci(x),{system:x.system,org:x.org,ministry:x.ministry,sa:x,open:[]});
+  for(const x of open.filter(x=>x.risk==='Tinggi'))if(!m.has(kunci(x)))m.set(kunci(x),{system:x.system,org:x.org,ministry:x.ministry,sa:sa.find(a=>sah(a)&&kunci(a)===kunci(x)),open:[]});
+  for(const x of open)m.get(kunci(x))?.open.push(x);
+  const l=[...m.values()].sort((a,b)=>b.open.length-a.open.length||(a.sa?Number(avg(a.sa)):9)-(b.sa?Number(avg(b.sa)):9));
+  return `<div class="card"><h2>Watchlist: sistem KA dalam pengawasan prioritas (${l.length})</h2><p class="mut">Kriteria: sistem berisiko tinggi, atau punya insiden berisiko tinggi yang belum tertangani. Urutan: insiden terbuka terbanyak, lalu skor terendah. Kategori risiko dan status pada data ini rekaan.</p>${table(['No','Nama Sistem KA','Penyelenggara','K/L Pengampu','Skor rata-rata','Insiden belum tertangani'],l.map((w,i)=>[i+1,esc(w.system),esc(w.org),esc(w.ministry),w.sa?avg(w.sa):'-',w.open.length?`<span class="tag bad">${w.open.length}</span> ${w.open.map(x=>esc(x.title)).join('; ')}`:'0']),'Tidak ada sistem prioritas pada pilihan ini.')}</div>`}
+function validasi(){const {sa,inc}=scope(F.ministry,F.period),rep=all('rep').filter(x=>(!F.ministry||x.ministry===F.ministry)&&(F.period==='Tahunan 2026'||x.period===F.period)),st=['Diajukan','Terverifikasi','Dikembalikan'];
+  return `<div class="card"><h2>Status validasi dan antrean</h2><p class="mut">Jumlah data menurut status verifikasi Operator. Diajukan adalah antrean yang belum divalidasi.</p>${table(['Jenis data','Antrean (Diajukan)','Terverifikasi','Dikembalikan'],[['Penilaian Mandiri',sa],['Pelaporan Insiden',inc],['Laporan sektor',rep]].map(([l,d])=>[l,...st.map(v=>d.filter(x=>x.status===v).length)]))}</div>`}
+function skor(){const l=scope(F.ministry,F.period).sa.filter(sah);
+  return `<div class="card"><h2>Skor penilaian mandiri (skala 1–5)</h2><p class="mut">Rata-rata dari ${l.length} penilaian terverifikasi. Ini bukan tingkat maturity atau kepatuhan.</p>${table(['Pertanyaan','Rata-rata'],[...M().questions.map((q,i)=>[esc(q),l.length?(l.reduce((a,x)=>a+x.scores[i],0)/l.length).toFixed(1):'-']),['<b>Seluruh pertanyaan</b>',`<b>${rerata(l)}</b>`]])}</div>`}
+function sektor(){const {sa,inc}=scope(F.ministry,F.period),a=sa.filter(sah),b=inc.filter(sah);
+  return `<div class="card"><h2>Perbandingan per sektor</h2>${table(['Sektor','Sistem KA','Risiko tinggi','Insiden','Belum tertangani','Skor rata-rata'],uniq([...a,...b].map(x=>x.sector||'Tanpa sektor')).map(n=>{const p=a.filter(x=>(x.sector||'Tanpa sektor')===n),q=b.filter(x=>(x.sector||'Tanpa sektor')===n);return [esc(n),new Set(p.map(kunci)).size,p.filter(x=>x.risk==='Tinggi').length,q.length,q.filter(x=>x.handling!==DONE).length,rerata(p)]}),'Belum ada data terverifikasi.')}</div>`}
+V.summary=()=>{const R=recap(F.ministry,F.period,true);return `<h1>Executive Summary</h1><p class="mut">Hanya data berstatus Terverifikasi.</p>${pimBar()}${kpis([['Sistem KA',R.sistem],['Risiko tinggi',R.tinggi],['Insiden',R.insiden],['Pengaduan tercatat',R.tercatat],['Proses mediasi',R.mediasi],['Pengaduan tertangani',R.selesai]])}<div class="card"><h2>Sorotan</h2><ul>${narrative(F.ministry,F.period).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>${watchlist()}${validasi()}`};
+V.dash=()=>{const {sa,inc}=scope(F.ministry,F.period),s=sa.filter(sah),i=inc.filter(sah);const a=recap(F.ministry,SEM[0],true),b=recap(F.ministry,SEM[1],true);
+  return `<h1>Dasbor Sektor</h1><p class="mut">Hanya data berstatus Terverifikasi.</p>${pimBar()}<div class="grid3">${bars('Sistem per kategori risiko',by(s,x=>x.risk),RISK)}${bars('Status penanganan',by(i,x=>x.handling),HANDLING)}${bars('Sumber laporan',by(i,x=>x.source),SRC)}${bars('Insiden per triwulan',by(i,x=>x.period),PERIODS[F.period])}${bars('Nilai etika terlanggar',by(i,x=>x.ethics))}${bars('Jenis teknologi',by(s,x=>x.tech))}</div>
+  ${sektor()}${skor()}
+  <div class="card"><h2>Perbandingan semester</h2>${table(['Indikator',...SEM],RECAP.map(([k,l])=>[esc(l),a[k],b[k]]))}</div>
+  <div class="card"><h2>Laporan sektor 6 bulanan dari K/L</h2>${table(['K/L','Periode','Sektor','Pejabat','Status'],all('rep').filter(x=>sah(x)&&(!F.ministry||x.ministry===F.ministry)).map(x=>[esc(x.ministry),esc(x.period),esc(x.sector),esc(x.official),tag(x.status)]),'Belum ada laporan sektor yang terverifikasi.')}</div>`};
+
+/* ---------- dialog ---------- */
+function dialog(html){const d=$('#dlg');d.innerHTML=html;if(!d.open)d.showModal();d.scrollTop=0}
+const close=()=>{$('#dlg').close();render()};
+const inp=(n,l,v,extra='')=>`<label>${l}<input name="${n}" value="${esc(v)}" ${extra}></label>`;
+const sel=(n,l,list,v,extra='')=>`<label>${l}<select name="${n}" ${extra}>${opts(list,v,extra.includes('required')?'Pilih…':'-')}</select></label>`;
+const dl=a=>`<dl>${a.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v||'-')}</dd>`).join('')}</dl>`;
+function detail(c,x){
+  if(c==='sa')return dl([['Sistem KA',x.system],['Penyelenggara',x.org],['Risiko',x.risk],['Teknologi',x.tech],['K/L dan sektor',x.ministry+' / '+x.sector],['Domisili',x.domicile],['Penanggung jawab',x.pic],['Periode',x.period],['Status penilaian',x.atype||ATYPE[0]],...M().questions.map((q,i)=>[q,x.scores[i]]),['Bukti dukung',x.evidence]]);
+  if(c==='rep')return dl([['K/L',x.ministry],['Sektor',x.sector],['Periode',x.period],['Pejabat',x.official],['Jabatan',x.position],...RECAP.map(([k,l])=>[l,String(x.recap[k]??0)])]);
+  return dl([['Judul',x.title],['Periode',x.period],['Sistem KA',x.system],['Penyelenggara',x.org],['Domisili',x.domicile],['Nilai etika',x.ethics.join('; ')],['Peraturan',x.regs.join('; ')],['Risiko',x.risk],['Status penanganan',x.handling],['Tindak penanganan',x.action],['K/L pengampu',x.ministry],['Keterangan',x.update],['Bukti dukung',x.evidence],['Sumber laporan',x.source],['Keparahan',x.severity],['Jenis dampak',x.harm],['Keterkaitan KA',x.relation]]);
+}
+function seeInc(id){const x=S.inc[id];const real=String(x.evidence).startsWith('AIAAIC');
+  dialog(`<h1>${esc(x.title)}</h1><p>${tag(x.risk)} ${tag(x.handling)}</p><p class="mut">${real?'Merujuk kejadian nyata (AIAAIC). Kategori risiko, status, dan tindak penanganan di sini adalah rekaan.':'Data dummy.'}</p>${dl([['Periode',x.period],['Sistem KA',x.system],['Penyelenggara',x.org],['Domisili',x.domicile],['Sektor',x.sector],['Nilai etika terlanggar',x.ethics.join('; ')],['Peraturan terkait',x.regs.join('; ')],['K/L pengampu',x.ministry],['Sumber laporan',x.source],['Rujukan bukti',x.evidence]])}<h2>Kronologi penanganan</h2>${table(['Waktu','Status','Tindakan'],x.progress.map(p=>[esc(p.date||x.period),esc(p.handling),esc(p.action)]))}<div class="bar" style="justify-content:flex-end">${btn('close','Tutup')}</div>`)}
+
+/* ---------- aksi ---------- */
+const A={close,
+ 'reset-f':()=>{Object.assign(F,{q:'',fp:'',fs:'',fe:'',fr:'',fh:'',fd:'',hq:'',hr:'',ht:'',hk:''});render()},
+ 'see-inc':seeInc,'edit-LP':id=>{F.period=S.rep[id].period;view='rep';render()},
+ review:arg=>{const [c,id]=arg.split('/'),x=S[c][id],op=me().role==='Operator',head=`<h1>${op?'Verifikasi':'Detail'} ${esc(id)} ${tag(x.status)}</h1>${x.note?`<p class="bad">Catatan operator: ${esc(x.note)}</p>`:''}${detail(c,x)}${c==='rep'?'':evidence(x)}`;
+  if(!op||x.status!=='Diajukan')return dialog(head+`<div class="bar" style="justify-content:flex-end">${btn('close','Tutup')}</div>`);
+  const pub=c==='rep'?'':c==='inc'&&x.handling!==DONE?'<p class="mut">Belum bisa ditampilkan ke publik: status penanganan bukan Pengaduan Tertangani.</p>':'<div class="checks"><label><input type="checkbox" name="public"> Tampilkan di publik setelah disetujui</label></div>';
+  dialog(head+`<form data-form="review" data-id="${arg}"><label>Catatan (wajib bila dikembalikan)<textarea name="note" rows="2"></textarea></label>${pub}<div class="bar" style="justify-content:flex-end;margin-top:8px">${btn('close','Batal')}<button class="btn bad" name="mode" value="Dikembalikan">Kembalikan</button><button class="btn p" name="mode" value="Terverifikasi">Setujui</button></div></form>`)},
+ tab:k=>{F.tab=k;render()},
+ submitAll:async()=>{const m=me().ministry;let n=0,skip=0;
+  for(const c of ['sa','inc','rep'])for(const o of all(c).filter(x=>x.ministry===m&&x.status==='Draf')){const sem=c==='inc'?SEM[TW.indexOf(o.period)<2?0:1]:o.period;
+    if(M().closed.includes(sem)||(c==='inc'&&!o.ethics.length)){skip++;continue}
+    const x={...o,status:'Diajukan'};if(c==='sa'&&!x.recorded)x.recorded=new Date().toLocaleDateString('en-CA');await put(c,x);n++}
+  log(`Mengajukan ${n} draf`);render();toast(`${n} draf diajukan ke operator${skip?`, ${skip} dilewati`:''}.`)},
+ toggle:async arg=>{const [c,id]=arg.split('/'),x={...S[c][id]};if(!canPublic(c,x))return toast('Belum boleh ditampilkan ke publik.');x.public=!x.public;await put(c,x);log((x.public?'Menampilkan ':'Menyembunyikan ')+id+' di publik');render()},
+ 'tog-user':async id=>{const u={...S.usr[id]};if(id===uid){toast('Tidak bisa menonaktifkan akun sendiri.');return}u.active=!u.active;await put('usr',u);log((u.active?'Mengaktifkan ':'Menonaktifkan ')+u.name);render()},
+ 'edit-user':id=>{const u=S.usr[id]||{name:'',email:'',role:'',ministry:''};dialog(`<h1>${id?'Ubah pengguna':'Pengguna baru'}</h1><form data-form="user" data-id="${id||''}" class="form">${inp('name','Nama',u.name,'required')}${inp('email','Email',u.email,'type="email" required')}${sel('role','Peran',['K/L','Operator','Admin','Pimpinan'],u.role,'required')}${sel('ministry','Instansi',M().ministries,u.ministry,'required')}<div class="bar full" style="justify-content:flex-end">${btn('close','Batal')}<button class="btn p">Simpan</button></div></form>`)},
+ 'del-master':async arg=>{const [k,v]=arg.split('|');const used=k==='ministries'&&[...all('usr'),...all('sa'),...all('inc')].some(x=>x.ministry===v);if(used){toast('Masih dipakai, tidak bisa dihapus.');return}await put('cfg',{...M(),[k]:M()[k].filter(x=>x!==v)});log('Menghapus '+MK[k]+': '+v);render()},
+ 'tog-period':async p=>{const c=M().closed;await put('cfg',{...M(),closed:c.includes(p)?c.filter(x=>x!==p):[...c,p]});log((c.includes(p)?'Membuka ':'Menutup ')+p);render()},
+ xlsx:()=>{const m=me().role==='K/L'?me().ministry:F.ministry;save(`Laporan_KA_${F.period.replace(/ /g,'_')}.xlsx`,workbook(m,F.period));log('Ekspor Excel '+F.period)},
+ pdf:()=>{const m=me().role==='K/L'?me().ministry:F.ministry;save(`Laporan_KA_${F.period.replace(/ /g,'_')}.pdf`,pdf(m,F.period));log('Ekspor PDF '+F.period)},
+ pdfs:()=>{save(`Executive_Summary_${F.period.replace(/ /g,'_')}.pdf`,pdf(F.ministry,F.period,true));log('Ekspor executive summary '+F.period)},
+};
+const SUBMIT={
+ async attach(f,d){const [c,id]=d.get('target').split('/'),x={...S[c]?.[id]};
+  if(!x.id||x.ministry!==me().ministry||x.status==='Terverifikasi')return toast('Pilih data yang belum terverifikasi.');
+  if(!d.getAll('files').some(q=>q.size>0))return toast('Pilih berkas gambar atau video.');
+  if(!await addFiles(x,d))return;if(x.status==='Dikembalikan')x.status='Draf';
+  await put(c,x);log('Melampirkan bukti '+id);render();toast('Bukti terlampir pada '+id+'.')},
+ async rep(f,d){const m=me().ministry,p=F.period,old=all('rep').find(x=>x.ministry===m&&x.period===p);
+  const x={id:old?old.id:newId('LP'),ministry:m,period:p,sector:d.get('sector'),official:d.get('official').trim(),position:d.get('position').trim(),recap:recap(m,p),status:'Diajukan',date:now(),note:''};
+  await put('rep',x);log('Mengajukan laporan sektor '+p);render();toast('Laporan '+p+' diajukan.')},
+ async review(f,d,mode,arg){const [c,id]=arg.split('/'),note=d.get('note').trim();
+  if(mode==='Dikembalikan'&&!note)return toast('Isi alasan pengembalian.');
+  const x={...S[c][id],status:mode,note};if(c!=='rep')x.public=d.has('public')&&canPublic(c,x);
+  await put(c,x);log((mode==='Terverifikasi'?'Menyetujui ':'Mengembalikan ')+id+(note?': '+note:''));close();toast(id+' '+mode)},
+ async user(f,d,mode,id){const email=d.get('email').trim().toLowerCase();
+  if(all('usr').some(u=>u.email===email&&u.id!==id))return toast('Email sudah dipakai.');
+  if(id===uid&&d.get('role')!==me().role)return toast('Tidak bisa mengubah peran akun sendiri.');
+  const x={...(S.usr[id]||{id:newId('U'),active:true}),name:d.get('name').trim(),email,role:d.get('role'),ministry:d.get('ministry')};
+  await put('usr',x);log('Menyimpan pengguna '+x.name);close();toast('Pengguna tersimpan.')},
+ async master(f,d){const k=f.dataset.key,v=d.get('v').trim();if(!v)return;if(v.includes('|'))return toast('Karakter | tidak boleh dipakai.');if(M()[k].some(x=>x.toLowerCase()===v.toLowerCase()))return toast('Sudah ada.');await put('cfg',{...M(),[k]:[...M()[k],v]});log('Menambah '+MK[k]+': '+v);render()},
+ async questions(f,d){await put('cfg',{...M(),questions:M().questions.map((_,i)=>d.get('q'+i).trim())});log('Mengubah pertanyaan penilaian');render();toast('Pertanyaan disimpan.')},
+};
+async function importBook(buf){
+  const wb=XLSX.read(buf,{type:'array'}),m=me().ministry;
+  const rows=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}).filter(r=>/^\d+$/.test(String(r[0]).trim())).map(r=>r.map(c=>String(c).trim())):[];
+  let added=0,dup=0,bad=0,upd=0;
+  const same=(a,b)=>Object.keys(b).every(k=>JSON.stringify(a[k]??'')===JSON.stringify(b[k]));
+  const change=async(c,old,v)=>{if(same(old,v)){dup++;return}
+    const x={...old,...v,status:'Draf',public:false,note:''};
+    if(c==='inc'&&(old.handling!==v.handling||old.action!==v.action))x.progress=[...(old.progress||[]),{date:now().slice(0,10),handling:v.handling,action:v.action,by:'Impor'}];
+    await put(c,x);upd++};
+  const pmS=wb.Sheets['Penilaian Mandiri'];
+  const atCol=pmS?XLSX.utils.sheet_to_json(pmS,{header:1,defval:''}).map(r=>r.findIndex(c=>String(c).trim()==='Status Penilaian')).find(i=>i>=0):undefined;
+  for(const r of rows('Penilaian Mandiri')){const atype=atCol==null||!r[atCol]?ATYPE[0]:r[atCol];if(!ATYPE.includes(atype)){bad++;continue}
+    const scores=r.slice(8,13).map(Number);
+    if(!r[1]||!r[2]||!RISK.includes(r[3])||!scores.every(s=>Number.isInteger(s)&&s>=1&&s<=5)){bad++;continue}
+    const old=all('sa').find(x=>x.ministry===m&&x.org===r[1]&&x.system===r[2]);
+    if(old){await change('sa',old,{risk:r[3],tech:r[4],sector:(r[5].split(' / ')[1]||''),domicile:r[6],pic:r[7],scores,...(atCol!=null&&r[atCol]?{atype}:{})});continue}
+    await put('sa',{id:newId('PM'),org:r[1],system:r[2],risk:r[3],tech:r[4],ministry:m,sector:(r[5].split(' / ')[1]||''),domicile:r[6],pic:r[7],scores,atype,period:SEM[1],evidence:'',status:'Draf',public:false,note:''});added++}
+  for(const r of rows('Pelaporan Insiden')){
+    if(!r[1]||!TW.includes(r[2])||!RISK.includes(r[8])||!HANDLING.includes(fixH(r[9]))){bad++;continue}
+    const old=all('inc').find(x=>x.ministry===m&&x.title===r[1]);
+    if(old){await change('inc',old,{period:r[2],system:r[3],org:r[4],domicile:r[5],ethics:split(r[6]),regs:split(r[7]),risk:r[8],handling:fixH(r[9]),action:r[10],update:r[12],evidence:r[13],source:r[14]});continue}
+    await put('inc',{id:newId('IN'),title:r[1],period:r[2],system:r[3],org:r[4],domicile:r[5],ethics:split(r[6]),regs:split(r[7]),risk:r[8],handling:fixH(r[9]),action:r[10],ministry:m,update:r[12],evidence:r[13],source:r[14],sector:repInfo(m,'').sector,severity:'',harm:'',relation:'',progress:[{date:'',handling:fixH(r[9]),action:r[10],by:'Impor'}],status:'Draf',public:false,note:''});added++}
+  const lap=wb.Sheets['Laporan'];
+  if(lap){const g=XLSX.utils.sheet_to_json(lap,{header:1,defval:''}).map(r=>r.map(c=>String(c).trim()));
+    const val=label=>{for(const r of g){const i=r.indexOf(label);if(i>=0)return r.slice(i+1).find(c=>c&&c!==':')||''}return ''};
+    const per=val('Periode Pelaksanaan'),period=/Januari.*Desember/i.test(per)?'Tahunan 2026':/Januari.*Juni/i.test(per)?SEM[0]:/Juli.*Desember/i.test(per)?SEM[1]:'';
+    const mark=g.flat(),k=mark.findIndex(c=>/^\[\s*[√xXvV✓]\s*\]$/.test(c)),sector=k>=0?mark[k+1]:'';
+    const nums=g.map(r=>{const i=r.indexOf(':');return i<0?'':r.slice(i+1).find(c=>c)||''}).filter(c=>/^\d+$/.test(c)).map(Number);
+    if(!period||!M().sectors.includes(sector)||!(nums.length===RECAP.length||nums.length===RECAP.length-1))bad++;
+    else if(all('rep').some(x=>x.ministry===m&&x.period===period))dup++;
+    else{await put('rep',{id:newId('LP'),ministry:m,period,sector,official:val('Pejabat'),position:'-',recap:{tercatat:0,...Object.fromEntries(RECAP.filter(([key])=>nums.length===RECAP.length||key!=='tercatat').map(([key],i)=>[key,nums[i]]))},status:'Draf',date:now(),note:''});added++}}
+  log(`Impor Excel: ${added} ditambahkan, ${upd} diperbarui`);
+  return {added,upd,dup,bad};
+}
+
+/* ---------- render dan kejadian ---------- */
+function render(){
+  const u=me(),menu=MENU[u.role];if(!menu.some(m=>m[0]===view))view=menu[0][0];
+  $('#who').innerHTML=`<option value="public">Publik (tanpa login)</option>`+all('usr').filter(x=>x.active).map(x=>`<option value="${x.id}" ${x.id===u.id?'selected':''}>${esc(x.role+' · '+x.name)}</option>`).join('');
+  $('#nav').innerHTML=menu.map(([k,l])=>`<button data-view="${k}" class="${k===view?'on':''}">${l}</button>`).join('');
+  const a=document.activeElement,keep=a&&a.id==='q'?a.selectionStart:null;
+  $('#main').innerHTML=V[view]();
+  if(keep!=null){const q=$('#q');q.focus();q.setSelectionRange(keep,keep)}
+  try{localStorage.setItem(LS+'-ui',JSON.stringify({uid,view}))}catch{}
+}
+document.addEventListener('click',e=>{
+  const v=e.target.closest('[data-view]');if(v){view=v.dataset.view;render();return}
+  const a=e.target.closest('[data-act]');if(a)A[a.dataset.act](a.dataset.arg);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('article[data-act]'))A[e.target.dataset.act](e.target.dataset.arg)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){F[e.target.dataset.f]=e.target.value;render()}});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id==='who'){uid=t.value;view='';F.ministry='';render()}
+  else if(t.dataset.f&&t.id!=='q'){F[t.dataset.f]=t.value;render()}
+  else if(t.id==='file'&&t.files[0]){const out=$('#impres');out.textContent='Membaca berkas…';
+    try{if(t.files[0].size>2e6)throw new Error('ukuran melebihi 2 MB');const r=await importBook(await t.files[0].arrayBuffer());render();$('#impres').textContent=`${r.added} baris baru dan ${r.upd} baris diperbarui (status Draf), ${r.dup} dilewati (tidak berubah), ${r.bad} tidak valid.`}
+    catch(err){out.textContent='Gagal membaca berkas: '+err.message}}
+});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;if(busy)return;busy=true;try{await SUBMIT[f.dataset.form](f,new FormData(f),e.submitter?.value,f.dataset.id)}finally{busy=false}});
+render();connect();
+window.SIPT={S,recap,workbook,pdf,importBook,exportRows};
+</script>
+</body>
+</html>
